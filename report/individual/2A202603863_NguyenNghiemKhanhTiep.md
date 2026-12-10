@@ -199,6 +199,7 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 - **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
   `RULES.md`, schema trong `contracts/`, mã nguồn `resilience.py`, `cli.py`, `fallback.py`. Policy
   nghiệp vụ lấy từ `get_policy` qua MCP.
+- **Người**: trao đổi với Nguyễn Trần Anh Khôi (2A202603422) về bài lab.
 
 ## 6. Bonus (nếu làm)
 
