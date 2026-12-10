@@ -4,7 +4,7 @@ Fork: https://github.com/tiepnnk01-10/K5-L3A-Track3-Day24-NguyenNghiemKhanhTiep-
 
 ## 0. Dự đoán (viết và commit TRƯỚC khi chạy thí nghiệm)
 
-Commit dự đoán: `dd47f83` (2026-12-10T04:37:02Z). Lần chạy thí nghiệm đầu tiên (`fault=0`) trong
+Commit dự đoán: `3fa2a37` (2026-12-10T04:37:02Z). Lần chạy thí nghiệm đầu tiên (`fault=0`) trong
 `results/runs.csv` có `at` = 2026-12-10T04:37:10Z, tức là sau commit dự đoán. Hai lần chạy
 `dev: ...` trước đó chỉ để kiểm code chạy đúng (không lỗi tiêm), không thuộc thí nghiệm.
 
