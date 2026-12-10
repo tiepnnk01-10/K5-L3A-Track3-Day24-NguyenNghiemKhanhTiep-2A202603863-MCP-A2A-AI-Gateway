@@ -70,7 +70,7 @@ Giải thích bằng số (nêu metric và điều kiện cho mọi so sánh):
     đúng và khách không được hoàn 1771,66 BRL.
   - Vì vậy bài được chấm theo lần `final` ở fault 0, có 0 fallback.
 
-## 2. Naive so với resilient (`day26 simulate`)
+## 2. Naive so với resilient (`day24 simulate`)
 
 ```text
 scenario           naive   calls | resilient calls retry dedup llm           detail
@@ -194,7 +194,7 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 
 - **AI**: dùng Claude Code (model Claude Opus 5.5) trong VS Code để đọc đề và gợi ý đưa hướng dẫn viết hạ tầng, viết code
   `solve_case` cùng các module `claims.py`, `rules.py`, `agents.py`, `verifier.py`, test trong
-  `student_tests/`, `ARCHITECTURE.md` và bản nháp báo cáo này. Tôi đã đọc lại code, chạy test và
+  `student_tests/`, `ARCHITECTURE.md`, code và test bài bonus trong `advanced/` và bản nháp báo cáo này. Tôi đã đọc lại code, chạy test và
   kiểm tra số liệu trong báo cáo với `results/runs.csv` và `outputs/`.
 - **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
   `RULES.md`, schema trong `contracts/`, mã nguồn `resilience.py`, `cli.py`, `fallback.py`. Policy
@@ -203,4 +203,45 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 
 ## 6. Bonus (nếu làm)
 
-Không làm bài nâng cao (MCP Apps, AG-UI).
+Tôi làm cả hai bài. Code ở `advanced/`, mỗi bài có README (cách chạy, test, câu hỏi thảo
+luận). Chạy toàn bộ test bonus: `python -m pytest advanced -q`, kết quả 16 passed.
+
+### 6.1 MCP Apps `case-review` ([advanced/mcp_apps/README.md](../../advanced/mcp_apps/README.md))
+
+- Server MCP riêng với extension `Apps`:
+  - `review_case` gắn UI `ui://case-review/review.html` (MIME `text/html;profile=mcp-app`)
+  - `flag_case` có `visibility=["app"]`, idempotent, chỉ ghi `review/flags.jsonl`
+  - `list_cases`, `list_flagged`
+- Server chỉ đọc `outputs/` và `traces/`. `case_id` và `reason_code` được kiểm tra bằng regex
+  (chặn `../`). UI nối mỗi `evidence_ref` với agent đã `tool_result_consumed` nó và đánh dấu
+  ref không có ai dùng.
+- View thực hiện `ui/initialize` → `initialized` → `tool-input` / `tool-result`, gọi `tools/call`
+  và báo `size-changed`. Mini host (`host.py` + `host.html`) chạy view trong iframe
+  `sandbox="allow-scripts"` và chỉ cho gọi tool có visibility `app`.
+- Test (in-process `mcp.Client`): 9 passed.
+- Demo: duyệt `L3A_MOCK_002`, `005`, `013`; đánh dấu `L3A_MOCK_013` là `NEEDS_SECOND_LOOK`.
+
+![MCP Apps: review L3A_MOCK_002](../../advanced/screenshots/mcp_apps_review_002.png)
+
+![MCP Apps: đánh dấu L3A_MOCK_013](../../advanced/screenshots/mcp_apps_flag_013.png)
+
+### 6.2 AG-UI ([advanced/ag_ui/README.md](../../advanced/ag_ui/README.md))
+
+- `solve_case` không bị sửa. `ObservingSource` nằm trong `ResilientGateway`, nên mỗi lần thử,
+  kể cả retry, thành `TOOL_CALL_START/ARGS/END/RESULT`. RESULT chỉ mang `evidence_ref`, `domain`
+  và `found`, không mang data.
+- `ObservingTrace` ghi `traces/agui-trace.jsonl` và đẩy `STATE_DELTA add /timeline/-`,
+  `STEP_STARTED` / `STEP_FINISHED`. Cuối run: `replace /output`, `/status done`, tin nhắn tóm
+  tắt, rồi `RUN_FINISHED`. Lỗi solver thành `RUN_ERROR`.
+- Chat trả lời theo `threadId` chỉ từ output đã có, bằng rule, không dùng LLM.
+- Test: 7 passed, gồm:
+  - thứ tự event
+  - snapshot + delta ra `status=done`, đủ 5 event bắt buộc
+  - câu hỏi tiếp theo cùng thread
+  - `NotImplementedError` → `RUN_ERROR`
+  - retry hiện trên stream
+  - SSE qua HTTP
+- Demo với `day24 mock-server --fault-rate 0.05`: ở `L3A_MOCK_018`, `get_policy` lần #1 trả
+  503, lần #2 thành công, và case vẫn hoàn tất (`PASS`, hoàn 433.59 BRL).
+
+![AG-UI: timeline có retry và chat](../../advanced/screenshots/ag_ui_retry_018.png)

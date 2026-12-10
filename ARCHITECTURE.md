@@ -103,7 +103,7 @@ raise `PermissionDenied` nếu một agent gọi tool ngoài miền của mình.
 | Source conflict | Không (không phải lỗi tạm thời) | Hỏi `get_policy(data_sources)`; dùng nguồn được tin (shipment / carrier tracking), ghi `data_conflicts` (`field`, `sources`, `selected_source`, `resolution_code=CARRIER_TRACKING_AUTHORITATIVE`), confidence 0,85 thay vì 0,9. Policy thiếu luật → `insufficient_evidence` | `policy_decided` `POLICY_DATA_SOURCES_APPLIED` |
 | Invalid specialist result | Không | Agent gọi tool ngoài quyền → `PermissionDenied`; evidence sai domain → `InvalidEvidence`; Finding vi phạm invariant → verifier hạ cấp về `insufficient_evidence` / `needs_investigation`, confidence 0,2, không hoàn tiền | `verification_completed`, `DOWNGRADED_<lý do>` |
 
-Kiểm thử offline: `day26 simulate`, `pytest` (bộ test của khoá) và `pytest student_tests` (19
+Kiểm thử offline: `day24 simulate`, `pytest` (bộ test của khoá) và `pytest student_tests` (19
 test của phần tự viết: luật, claim, coordinator với evidence source giả).
 
 Retry có giới hạn và idempotent. Missing evidence không bao giờ thành dữ liệu phỏng đoán: số tiền
@@ -134,6 +134,6 @@ Lần chạy `final`: 100/100 case `PASS`, 0 case bị hạ cấp.
   có ở jitter của retry và ở lỗi tiêm của server (`--fault-rate`).
 - Concurrency: CLI chạy tuần tự 100 case; trong một case các lời gọi cũng tuần tự (trace dễ đọc).
   370 lời gọi MCP cho 100 case, khoảng 10 giây với server local.
-- Lệnh: `day26 mock-server` (terminal riêng) → `day26 run --note "final"` → `day26 validate` →
-  `day26 package` → `day26 verify --mssv 2A202603863`. Kiểm thử: `pytest -q`, `pytest student_tests -q`.
+- Lệnh: `day24 mock-server` (terminal riêng) → `day24 run --note "final"` → `day24 validate` →
+  `day24 package` → `day24 verify --mssv 2A202603863`. Kiểm thử: `pytest -q`, `pytest student_tests -q`.
 - `MCP_API_KEY` chỉ nằm trong `.env` (không commit).

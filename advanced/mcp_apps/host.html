@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>MCP Apps host · case-review</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:#1f2933; background:#f4f6f8; display:grid; grid-template-columns:300px 1fr; height:100vh; }
+  aside { border-right:1px solid #d9dee4; background:#fff; display:flex; flex-direction:column; min-height:0; }
+  aside h1 { font-size:15px; margin:0; padding:12px 14px; border-bottom:1px solid #d9dee4; }
+  #cases { list-style:none; margin:0; padding:0; overflow:auto; flex:1; }
+  #cases li { padding:7px 14px; border-bottom:1px solid #eef2f6; cursor:pointer; }
+  #cases li:hover, #cases li.active { background:#eef2f6; }
+  #cases .id { font-weight:600; } #cases .meta { color:#616e7c; font-size:12px; }
+  main { display:flex; flex-direction:column; min-height:0; }
+  .bar { padding:10px 16px; background:#fff; border-bottom:1px solid #d9dee4; color:#616e7c; }
+  .frame { flex:1; overflow:auto; padding:16px; }
+  iframe { width:100%; border:1px solid #d9dee4; border-radius:8px; background:#fff; height:200px; }
+  #log { height:150px; overflow:auto; margin:0; padding:8px 16px; background:#1f2933; color:#d9e2ec; font:12px ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>case-review · danh sách case</h1>
+  <ul id="cases"></ul>
+</aside>
+<main>
+  <div class="bar" id="bar">Chọn một case để gọi <code>review_case</code> và mở UI <code>ui://case-review/review.html</code>.</div>
+  <div class="frame" id="frame"></div>
+  <pre id="log"></pre>
+</main>
+<script>
+(() => {
+  "use strict";
+  const PROTOCOL_VERSION = "2026-01-26";
+  let toolsByName = {};
+  let iframe = null;
+  let current = null;   // { args, result }
+
+  const $ = (id) => document.getElementById(id);
+  function log(dir, msg) {
+    const line = document.createElement("div");
+    const what = msg.method || ("response #" + msg.id);
+    line.textContent = new Date().toISOString().slice(11, 23) + "  " + dir + "  " + what;
+    $("log").appendChild(line); $("log").scrollTop = $("log").scrollHeight;
+  }
+  async function api(path, body) {
+    const res = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+    if (!res.ok) throw new Error(path + " → HTTP " + res.status);
+    return res.json();
+  }
+  function toView(msg) { log("host → view", msg); iframe.contentWindow.postMessage(msg, "*"); }
+
+  async function loadCases() {
+    const tools = await api("/api/tools");
+    toolsByName = Object.fromEntries(tools.tools.map((t) => [t.name, t]));
+    const result = await api("/api/call", { name: "list_cases", arguments: {} });
+    const list = $("cases");
+    for (const c of result.structuredContent.cases) {
+      const li = document.createElement("li");
+      const id = document.createElement("div"); id.className = "id"; id.textContent = c.case_id;
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = c.primary_issue + " · " + c.refund_brl + " BRL";
+      li.appendChild(id); li.appendChild(meta);
+      li.addEventListener("click", () => openCase(c.case_id, li));
+      list.appendChild(li);
+    }
+  }
+
+  async function openCase(caseId, li) {
+    document.querySelectorAll("#cases li").forEach((n) => n.classList.remove("active"));
+    li.classList.add("active");
+    const tool = toolsByName["review_case"];
+    const uri = tool && tool._meta && tool._meta.ui && tool._meta.ui.resourceUri;
+    const args = { case_id: caseId };
+    const result = await api("/api/call", { name: "review_case", arguments: args });
+    $("bar").textContent = "tools/call review_case(" + caseId + ") → " + ((result.content || [])[0] || {}).text;
+    const resource = await api("/api/resource?uri=" + encodeURIComponent(uri));
+    if (resource.mimeType !== "text/html;profile=mcp-app") throw new Error("unexpected MIME " + resource.mimeType);
+    current = { args, result };
+    const box = $("frame"); while (box.firstChild) box.removeChild(box.firstChild);
+    iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts");   // no same-origin: the view cannot reach the host page
+    iframe.srcdoc = resource.text;
+    box.appendChild(iframe);
+  }
+
+  // --- host side of the MCP Apps JSON-RPC bridge ------------------------------------------
+  window.addEventListener("message", async (event) => {
+    if (!iframe || event.source !== iframe.contentWindow) return;
+    const msg = event.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    log("view → host", msg);
+    const reply = (result) => toView({ jsonrpc: "2.0", id: msg.id, result });
+    const fail = (code, message) => toView({ jsonrpc: "2.0", id: msg.id, error: { code, message } });
+
+    if (msg.method === "ui/initialize") {
+      reply({ protocolVersion: PROTOCOL_VERSION,
+              hostInfo: { name: "day24-mini-host", version: "1.0.0" },
+              hostCapabilities: { serverTools: {} },
+              hostContext: { theme: "light", displayMode: "inline" } });
+    } else if (msg.method === "ui/notifications/initialized") {
+      toView({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: current.args } });
+      toView({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: current.result });
+    } else if (msg.method === "tools/call") {
+      const name = msg.params && msg.params.name;
+      const tool = toolsByName[name];
+      const visibility = (tool && tool._meta && tool._meta.ui && tool._meta.ui.visibility) || ["model", "app"];
+      if (!tool || !visibility.includes("app")) return fail(-32601, "tool not callable from app: " + name);
+      try { reply(await api("/api/call", { name, arguments: msg.params.arguments || {} })); }
+      catch (err) { fail(-32000, err.message); }
+    } else if (msg.method === "ui/notifications/size-changed") {
+      const h = Math.min(Math.max(msg.params.height || 0, 200), 4000);
+      iframe.style.height = (h + 4) + "px";
+    } else if (msg.id !== undefined) {
+      fail(-32601, "method not supported: " + msg.method);
+    }
+  });
+
+  loadCases().catch((err) => { $("bar").textContent = "Lỗi: " + err.message; });
+})();
+</script>
+</body>
+</html>
