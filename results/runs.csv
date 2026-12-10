@@ -1,3 +1,7 @@
 at,note,solver,workflow_sha,cases,requests,server_calls,cache_hits,retries,failures,fallback_cases
 2026-12-10T04:24:33Z,dev: first end-to-end check,workflow.solve_case,16387a00be81,100,370,370,0,0,0,0
 2026-12-10T04:26:15Z,"dev: multi-seller parties, claim attribute",workflow.solve_case,a914eb4e0d97,100,370,370,0,0,0,0
+2026-12-10T04:37:10Z,fault=0,workflow.solve_case,a914eb4e0d97,100,370,370,0,0,0,0
+2026-12-10T04:37:32Z,fault=0.05,workflow.solve_case,a914eb4e0d97,100,370,387,0,17,0,0
+2026-12-10T04:38:30Z,fault=0.2,workflow.solve_case,a914eb4e0d97,100,363,436,0,73,2,2
+2026-12-10T04:38:41Z,final,workflow.solve_case,a914eb4e0d97,100,370,370,0,0,0,0
