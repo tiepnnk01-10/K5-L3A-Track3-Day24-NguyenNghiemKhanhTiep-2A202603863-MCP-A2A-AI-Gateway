@@ -192,14 +192,13 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 
 ## 5. Ghi nhận hỗ trợ
 
-- **AI**: dùng Claude Code (model Claude Opus 5.5) trong VS Code để đọc đề và hạ tầng, viết code
+- **AI**: dùng Claude Code (model Claude Opus 5.5) trong VS Code để đọc đề và gợi ý đưa hướng dẫn viết hạ tầng, viết code
   `solve_case` cùng các module `claims.py`, `rules.py`, `agents.py`, `verifier.py`, test trong
   `student_tests/`, `ARCHITECTURE.md` và bản nháp báo cáo này. Tôi đã đọc lại code, chạy test và
   kiểm tra số liệu trong báo cáo với `results/runs.csv` và `outputs/`.
 - **Tài liệu**: README, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
   `RULES.md`, schema trong `contracts/`, mã nguồn `resilience.py`, `cli.py`, `fallback.py`. Policy
   nghiệp vụ lấy từ `get_policy` qua MCP.
-- **Người**: không trao đổi với học viên khác.
 
 ## 6. Bonus (nếu làm)
 
